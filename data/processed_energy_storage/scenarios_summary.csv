@@ -1,0 +1,2 @@
+scenario_id,fault_category,num_conditions,num_samples,num_windows,normal_windows,fault_windows,num_features,features_file,labels_file
+exo_standard_single_2,exo_standard_single_2,3,991,991,911,80,4,data/processed_energy_storage/exo_standard_single_2/test_with_anomalies.npy,data/processed_energy_storage/exo_standard_single_2/test_anomaly_label.npy

@@ -1,0 +1,135 @@
+# ============================================================
+# Online MoE Anomaly Detection - Hyperparameter Configuration
+# Configuration Name: endo_dip_propagation
+# ============================================================
+
+# ============================================================
+# Data Parameters
+# ============================================================
+data:
+  train_data_path: 'data/train.npy'
+  test_data_path: 'data/test_with_anomalies.npy'
+  test_anomaly_labels_path: 'data/test_anomaly_label.npy'
+  window_size: 10
+
+# ============================================================
+# Dataset Experiment Mode (Optional)
+# ============================================================
+dataset_mode:
+  enabled: false                           # Enable dataset experiment mode
+  dataset_root: 'datasets_processed'       # Root directory containing all datasets
+  dataset_name: 'SWaT'                     # Specific dataset to run
+  instance_id: null                        # Specific instance ID (null = run all)
+  results_root: 'results/online_moe_datasets'  # Root directory to save results
+
+# ============================================================
+# Model Architecture Parameters
+# ============================================================
+model:
+  latent_dim_c: 64                         # Causal latent dimension
+#  latent_dim_c: 128                       # (example override if needed)
+  latent_dim_s: 64                         # Style latent dimension
+  num_tcn_blocks: 2                        # Number of TCN blocks
+  tcn_hidden_dim: 32                       # TCN hidden dimension
+  kernel_size: 3                           # TCN kernel size
+  dropout: 0.0                             # Dropout rate
+  use_shared_decoder: true                 # Use shared decoder across experts
+
+# ============================================================
+# Masked TCN Parameters
+# ============================================================
+masked_tcn:
+  num_masks: 5                             # Number of masks per forward pass (M)
+  mask_dropout: 0.1                        # Probability of masking each position
+  attention_num_heads: 2                   # Number of attention heads for aggregation
+  attention_hidden_dim: 32                 # Hidden dimension for attention aggregator
+
+# ============================================================
+# Training Parameters
+# ============================================================
+training:
+  batch_size: 16
+  lr: 0.001                                # Learning rate (lowered for stability)
+  loss_mode: 'last_step'                   # Loss computation mode: 'all' or 'last_step'
+
+# ============================================================
+# Loss Weights
+# ============================================================
+loss_weights:
+  beta: 0.001                              # KLD weight (small value to prevent posterior collapse)
+  lambda_hsic: 3.0                         # HSIC independence loss weight
+  lambda_diversity: 1.0                    # Diversity contrastive loss weight
+  lambda_prior: 0.001                      # Prior loss weight for MAP optimization
+  lambda_pred: 1.0                         # Predictor loss weight
+  lambda_c_cons: 0.1                       # Causal consistency loss weight
+  lambda_s_cons: 0.1                       # Style consistency loss weight
+
+# ============================================================
+# Warm-up Phase Parameters
+# ============================================================
+warmup:
+  warmup_samples: 200                      # Number of samples for warm-up phase
+  warmup_epochs: 100                       # Number of epochs for warm-up training
+
+# ============================================================
+# Online Training Parameters
+# ============================================================
+online_training:
+  # Drift Detection Parameters
+  buffer_size: 200                          # Drift buffer size
+  buffer_span_threshold: 0.55              # Temporal continuity threshold (trigger if ratio < 1/threshold)
+  slr_quantile: 0.72                       # SLR threshold quantile per expert
+  slr_margin: 0.30                         # SLR margin for drift detection
+  
+  # Expert Training Parameters
+  finetune_epochs: 50                      # Number of epochs for fine-tuning new experts
+  online_epochs: 1                         # Number of training epochs per sample in online phase
+  diversity_margin: 1.5                    # Diversity margin for contrastive loss
+  
+  # Global Adaptive Threshold Parameters
+  adaptive_percentile: 97                   # Global anomaly score percentile
+  adaptive_window_size: 200                # Window size for global threshold
+  adaptive_min_samples: 20                 # Minimum samples required for global threshold
+  
+  # Online Normalizer Parameters
+  normalizer_min_samples: 10               # Minimum samples before normalization is applied
+  
+  # Logging Parameters
+  status_print_interval: 100               # Print status every N samples
+
+# ============================================================
+# MAP Optimization Parameters
+# ============================================================
+map_optimization:
+  map_epochs_routing: 5                   # MAP epochs for routing decision
+  map_epochs_stat: 10                      # MAP epochs for statistics collection
+
+# ============================================================
+# Causal Predictor Parameters
+# ============================================================
+predictor:
+  use_causal_predictor: true               # Enable causal predictor
+  predictor_type: 'koopman'                # Predictor type: 'tcn' or 'koopman'
+  history_length: 10                       # History length for prediction
+  lambda_koopman: 1.0                      # Koopman loss weight
+  lambda_koopman_reg: 0.1                  # Koopman regularization weight
+  
+  # TCN Predictor Config (used if predictor_type == 'tcn')
+  tcn_config:
+    num_blocks: 2
+    hidden_dim: 64
+    kernel_size: 3
+    dropout: 0.0
+  
+  # Koopman Predictor Config (used if predictor_type == 'koopman')
+  koopman_config:
+    reg_type: 'l2'
+    use_history_encoding: false
+
+# ============================================================
+# System Parameters
+# ============================================================
+system:
+  device: 'cuda'                           # Device: 'cuda' or 'cpu'
+  seed: 42                                 # Random seed
+  # save_dir: Managed automatically by script based on experiment name
